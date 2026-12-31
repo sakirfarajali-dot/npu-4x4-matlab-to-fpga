@@ -4,6 +4,9 @@ function male_ziffer(wo)
 %   male_ziffer             MATLAB rechnet, ohne Board
 %   male_ziffer("board")    dein Basys 3 rechnet. Es zeigt deine letzten 4 Ziffern, die neue rechts.
 
+    if ~isfile(which('netz_int8.mat')) || isempty(which('npu_schicht'))      % MATLAB kennt die Ordner noch nicht
+        run(fullfile(fileparts(mfilename('fullpath')), '..', '..', 'start.m'))
+    end
     netz   = load('netz_int8.mat');
     punkte = zeros(0, 2);                           % alle gemalten Punkte, NaN trennt zwei Striche
     bilder = zeros(4, 400, 'int8');                 % die letzten 4 Bilder für das Board, Zeile 4 ist das neue
@@ -12,6 +15,8 @@ function male_ziffer(wo)
         board = board_verbinden(netz);
     end
     malt   = false;                                 % true, solange die Maustaste gedrückt ist
+    rechnet = false;                                % true, solange das Board noch antwortet
+    nochmal = false;                                % true: inzwischen kam ein neuer Strich dazu
 
     % Das Fenster: links malst du, in der Mitte steht die Eingabe, rechts stehen die 10 Ausgänge
     figure('Name', 'Male eine Ziffer', 'WindowStyle', 'normal', 'Position', [100 250 1200 430], ...
@@ -66,13 +71,26 @@ function male_ziffer(wo)
             [~, platz] = max(Y2(1:10));             % die größte der 10 Zahlen gewinnt
             ziffer = platz - 1;
         else                                        % das Board rechnet
-            [Y, ziffern] = board_erkenne(board, bilder);
+            nochmal = true;
+            if rechnet, return, end                 % es antwortet noch: gleich danach noch einmal fragen
+            rechnet = true;
+            aufraeumen = onCleanup(@fertig);
+            while nochmal
+                nochmal = false;
+                [Y, ziffern] = board_erkenne(board, bilder);
+            end
+            if ~isgraphics(bild), return, end       % Fenster inzwischen geschlossen
+            B      = reshape(bilder(4, :), 20, 20).';
             Y2     = Y(4, :);
             ziffer = ziffern(4);
         end
         set(bild, 'CData', double(B))
         set(balken, 'YData', double(Y2(1:10)))
         title(antwort, sprintf('Die NPU sagt: %d', ziffer), 'FontSize', 20)
+    end
+
+    function fertig()
+        rechnet = false;
     end
 
     function neu(~, ~)                              % leeres Blatt

@@ -6,6 +6,9 @@ function varargout = teste_board(anschluss, anzahl)
 %   teste_board([], [5 8 20 31])    genau diese 4 Testbilder, siehe auch zeige_zahl.m
 %   teste_board("simulation", 4)    ohne Board: Icarus spielt das Board (etwa 1 Minute)
 
+    if ~isfile(which('netz_int8.mat')) || isempty(which('npu_schicht'))      % MATLAB kennt die Ordner noch nicht
+        run(fullfile(fileparts(mfilename('fullpath')), '..', '..', 'start.m'))
+    end
     if nargin < 1 || isempty(anschluss), anschluss = suche_board(); end
     if nargin < 2, anzahl = 100; end
     if isscalar(anzahl)
