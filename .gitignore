@@ -11,6 +11,7 @@ slprj/
 
 # Zu gross fuer GitHub oder aus anderen Quellen
 *.gds
+*.MOV
 01_Training/mnist/
 03_SystemVerilog/berichte/sky130.lib
 

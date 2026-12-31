@@ -2,6 +2,10 @@
 
 Eine kleine NPU (Neural Processing Unit) mit 4 × 4 = 16 Recheneinheiten. Sie erkennt handgeschriebene Ziffern und läuft auf einem Digilent Basys 3. Das Projekt geht den ganzen Weg: Netz trainieren, auf int8 runden, Schaltung in SystemVerilog, Test auf dem FPGA und Chip-Layout in Sky130.
 
+![Die NPU auf dem Basys 3: gemalte Ziffern erscheinen auf der Anzeige](00_Dokumentation/bilder/npu_demo.gif)
+
+Links wird mit der Maus gemalt, das Board rechnet und zeigt die letzten vier Ziffern an. Das GIF läuft etwas schneller als in echt. [Ganzes Video, 1 Minute](00_Dokumentation/bilder/npu_demo.mp4), auch mit Ziffern, die falsch erkannt werden.
+
 ![Aufbau der NPU](00_Dokumentation/bilder/aufbau_npu.png)
 
 ## Ergebnisse
