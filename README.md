@@ -8,6 +8,8 @@ Links wird mit der Maus gemalt, das Board rechnet und zeigt die letzten vier Zif
 
 ![Aufbau der NPU](00_Dokumentation/bilder/aufbau_npu.png)
 
+**Ausführlich:** [Projektbericht als PDF](00_Dokumentation/Bericht/NPU_Bericht.pdf), 10 Seiten ([LaTeX-Quelle](00_Dokumentation/Bericht/NPU_Bericht.tex))
+
 ## Ergebnisse
 
 | Was | Ergebnis |

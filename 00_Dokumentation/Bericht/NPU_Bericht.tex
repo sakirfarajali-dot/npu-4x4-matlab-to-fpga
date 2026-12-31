@@ -1,0 +1,402 @@
+% NPU_Bericht.tex
+% PDF bauen:  latexmk -pdf NPU_Bericht.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern,microtype,amsmath}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor,graphicx,tabularx,booktabs,array,enumitem,caption,listings,siunitx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Eigene 4x4-NPU: vom Training in MATLAB bis zum FPGA}}
+
+\definecolor{ein}{HTML}{1D5FA8}
+\definecolor{gew}{HTML}{C2570C}
+\definecolor{erg}{HTML}{2F7D4F}
+\definecolor{grau}{HTML}{6B7280}
+\definecolor{hell}{HTML}{F3F5F8}
+
+\graphicspath{{../bilder/}}
+\sisetup{locale=DE,mode=text,reset-text-family=false,reset-text-series=false,group-minimum-digits=4,group-separator={.}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\setlist{nosep,leftmargin=1.4em}
+\renewcommand{\arraystretch}{1.2}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\datei}[1]{\texttt{\small #1}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{hell}, frame=none,
+  columns=fullflexible, keepspaces=true, breaklines=true, showstringspaces=false,
+  xleftmargin=6pt, framexleftmargin=6pt, aboveskip=8pt, belowskip=8pt,
+  commentstyle=\color{erg}, keywordstyle=\color{ein}\bfseries,
+  inputencoding=utf8, extendedchars=true,
+  literate={ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {Ä}{{\"A}}1 {Ö}{{\"O}}1 {Ü}{{\"U}}1 {ß}{{\ss}}1
+}
+\lstdefinelanguage{sv}{
+  morekeywords={module,endmodule,input,output,logic,signed,always_ff,always_comb,assign,if,else,begin,end,posedge,negedge,or,case,endcase,default,typedef,enum},
+  morecomment=[l]{//}}
+
+\tikzset{
+  p/.style={-{Latex[length=2mm]}, thick, grau},
+  k/.style={draw=#1, thick, rounded corners=2pt, fill=#1!8, align=center, font=\small, inner sep=5pt},
+  k/.default=grau,
+  reg/.style={draw=grau, thick, fill=white, minimum width=9mm, minimum height=7mm, font=\footnotesize}
+}
+
+\title{\bfseries Eigene 4×4-NPU:\\ vom Training in MATLAB bis zum FPGA}
+\author{Projektbericht}
+\date{Stand: 31. Dezember 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\section*{Zusammenfassung}
+Dieser Bericht beschreibt eine kleine Neural Processing Unit (NPU) mit 16 Recheneinheiten. Sie erkennt handgeschriebene Ziffern. Das Netz wurde in MATLAB trainiert und auf 8-Bit-Zahlen gerundet, die Schaltung ist in SystemVerilog geschrieben und läuft auf einem Digilent Basys~3. Zusätzlich gibt es ein Chip-Layout im offenen Verfahren Sky130, das nicht gefertigt wurde.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}p{0.36\linewidth}Y@{}}
+\toprule
+Netz & 400 Eingänge, 32 Neuronen mit ReLU, 10 Ausgänge, int8 \\
+Genauigkeit & \SI{97.03}{\percent} von \num{10000} MNIST-Testbildern (in MATLAB bitgenau wie die NPU gerechnet) \\
+Test auf dem echten Board & 1000 Bilder, alle \num{10000} Ausgänge gleich wie in MATLAB, 963 Ziffern richtig \\
+Rechenzeit auf dem Board & 4025 Takte für 4 Bilder, bei \SI{25}{\mega\hertz} also \SI{161}{\micro\second} \\
+FPGA (xc7a35t) & 18 DSP48E1, 9 RAMB18E1, 1307 Flipflops \\
+Layout der NPU (Sky130) & \SI{0.80}{\milli\metre} × \SI{1.36}{\milli\metre}, ausgelegt für \SI{40}{\mega\hertz} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.86\linewidth]{board_foto.jpg}
+\caption{Die NPU auf dem Basys~3. Die 3 wurde mit der Maus gemalt, das Board hat sie erkannt. Die Anzeige zeigt die letzten vier Ziffern.}
+\end{figure}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Der Weg}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[k=gew,text width=21mm] (a) {\textbf{Training}\\MATLAB};
+\node[k=gew,text width=21mm,right=of a] (b) {\textbf{int8}\\runden};
+\node[k=ein,text width=21mm,right=of b] (c) {\textbf{Schaltung}\\SystemVerilog};
+\node[k=erg,text width=21mm,right=of c] (d) {\textbf{FPGA}\\Basys 3};
+\node[k=grau,text width=21mm,right=of d] (e) {\textbf{Layout}\\Sky130};
+\draw[p] (a)--(b); \draw[p] (b)--(c); \draw[p] (c)--(d); \draw[p] (d)--(e);
+\draw[p,gew,dashed] (b.south) -- ++(0,-7mm) -| node[pos=0.25,below,font=\footnotesize,text=gew]{Testwerte und richtige Ergebnisse} (d.south);
+\draw[p,gew,dashed] ($(c.south)+(0,-7mm)$) -- (c.south);
+\end{tikzpicture}
+\end{center}
+
+MATLAB ist die Referenz für alles, was danach kommt. Jede Schaltung muss dieselben Zahlen liefern, zuerst in der Simulation und am Ende auf dem Board.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Ordner} & \textbf{Inhalt} \\
+\midrule
+\datei{01\_Training} & Netz trainieren und auf int8 runden \\
+\datei{02\_MATLAB} & Rechenmodell, Testwerte, Raster, Simulink, Programme für das Board \\
+\datei{03\_SystemVerilog} & die NPU und 13 Testbenches \\
+\datei{04\_Layout} & Layout einer einzelnen MAC-Einheit \\
+\datei{05\_FPGA} & UART, Steuerung, Anzeige und Bitdatei für das Basys 3 \\
+\datei{06\_Layout\_NPU}, \datei{08\_Layout\_Pads} & Layout der NPU, ohne und mit Pads \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Das neuronale Netz}
+
+\subsection{Training}
+Die Bilder kommen aus dem MNIST-Datensatz. Von den 28 × 28 Bildpunkten fällt auf jeder Seite ein Rand von 4 Punkten weg, es bleiben 20 × 20 = 400 Eingänge. Das Netz hat eine versteckte Schicht mit 32 Neuronen und ReLU und 10 Ausgänge, zusammen $400\cdot 32 + 32\cdot 10 = \num{13120}$ Gewichte. Einen Bias gibt es nicht.
+
+Trainiert wird mit \num{60000} Bildern in 10 Durchgängen, immer 100 Bilder auf einmal. Das Programm \datei{trainiere\_netz.m} benutzt nur normales MATLAB und keine fertige Toolbox. Die Rückwärtsrechnung steht dort in drei Zeilen:
+
+\begin{lstlisting}[language=Matlab]
+F1 = (F2 * W2.') .* (C1 > 0);        % Fehler durch Schicht 2 zurück
+W2 = W2 - lernrate * (Y1.' * F2);
+W1 = W1 - lernrate * (A.'  * F1);
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{training.png}
+\caption{Nach 6000 Lernschritten: Testbilder, Gewichte von 16 Neuronen und Genauigkeit. Mit Kommazahlen erreicht das Netz \SI{97.07}{\percent}.}
+\end{figure}
+
+\subsection{Von Kommazahlen zu int8}
+\label{sec:int8}
+Die NPU rechnet nur mit ganzen Zahlen. In jeder Schicht wird das größte Gewicht zu 127, alle anderen im gleichen Verhältnis. Die Summen brauchen 32 Bit. Damit die nächste Schicht wieder 8-Bit-Zahlen bekommt, wird jede Summe umgerechnet:
+
+\begin{equation}
+y = \operatorname{begrenzen}\!\left(\left\lfloor \frac{x \cdot \mathit{faktor} + 2^{\mathit{schieben}-1}}{2^{\mathit{schieben}}} \right\rfloor,\ -128,\ 127\right)
+\label{eq:quant}
+\end{equation}
+
+Der Faktor (16 Bit) und die Zahl der Schiebeschritte werden mit den Trainingsbildern bestimmt. So braucht die Hardware keinen Teiler, nur einen Multiplizierer und Verschieben. Das Runden kostet \num{0.04} Prozentpunkte: \SI{97.03}{\percent} statt \SI{97.07}{\percent}.
+
+Wie viele Bits nötig sind, zeigt ein Versuch in MATLAB (\datei{test\_bitbreiten.m}):
+
+\begin{center}
+\begin{tabular}{lccccccc}
+\toprule
+Bits pro Gewicht & 8 & 7 & 6 & 5 & 4 & 3 & 2 \\
+\midrule
+ein Maßstab pro Schicht (\%) & 97,03 & 97,12 & 97,05 & 96,93 & 96,21 & 92,92 & 14,76 \\
+ein Maßstab pro Neuron (\%) & 97,04 & 97,03 & 97,03 & 96,94 & 96,75 & 94,62 & 52,16 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Für dieses Netz würden also 5 Bit fast genauso gut funktionieren.
+
+\section{Die Schaltung}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.86\linewidth]{aufbau_npu.png}
+\caption{Aufbau der NPU (\datei{npu.sv}).}
+\end{figure}
+
+\subsection{MAC-Einheit und Zelle}
+Der kleinste Baustein multipliziert zwei 8-Bit-Zahlen und addiert das Produkt zur Summe (\datei{mac\_unit.sv}):
+
+\lstinputlisting[language=sv,firstline=11,lastline=24]{../../03_SystemVerilog/mac_unit.sv}
+
+Eine Zelle (\datei{pe.sv}) enthält eine MAC-Einheit und zwei Register. Sie geben $a$ nach rechts und $b$ nach unten weiter, jeweils einen Takt später. Die Summe bleibt in der Zelle liegen.
+
+\begin{center}
+\begin{tikzpicture}
+\draw[thick,rounded corners=3pt,fill=hell,draw=grau] (0,0) rectangle (7.4,4.0);
+\node[font=\small\bfseries,grau] at (6.9,3.7) {pe};
+\node[k=erg,minimum width=24mm,minimum height=11mm] (m) at (3.5,2.0) {mac\_unit\\{\footnotesize acc, 32 Bit}};
+\node[reg] (ra) at (6.0,2.9) {Reg};
+\node[reg] (rb) at (1.4,0.9) {Reg};
+\draw[p,ein] (-1.5,2.9) node[left,text=ein]{$a$ (Bild)} -- (ra);
+\draw[p,ein] (3.0,2.9) -- (3.0,2.56); \fill[ein] (3.0,2.9) circle (1.6pt);
+\draw[p,ein] (ra) -- (8.9,2.9) node[right,text=ein]{Zelle rechts};
+\draw[p,gew] (1.4,5.0) node[above,text=gew]{$b$ (Gewicht)} -- (rb);
+\draw[p,gew] (1.4,2.0) -- (m.west); \fill[gew] (1.4,2.0) circle (1.6pt);
+\draw[p,gew] (rb) -- (1.4,-0.9) node[below,text=gew]{Zelle darunter};
+\draw[p,erg] (m.east) -- (8.9,2.0) node[right,text=erg]{Summe};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Das 4×4-Raster}
+16 Zellen bilden ein systolisches Raster (\datei{mac\_array.sv}). Jede Zeile gehört zu einem Bild, jede Spalte zu einem Neuron. Ein Durchlauf berechnet also 4 Neuronen für 4 Bilder. Diese Anordnung heißt \emph{output-stationary}, weil die Ergebnisse an ihrem Platz bleiben.
+
+Damit in jeder Zelle die richtigen Zahlen zur gleichen Zeit ankommen, startet jede Zeile und jede Spalte einen Takt später als die vorige. Dieser Versatz (\datei{versatz.sv}) besteht nur aus Registern.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.95]
+\foreach \z in {0,...,3}{
+  \foreach \s in {0,...,3}{
+    \pgfmathtruncatemacro{\t}{\z+\s+1}
+    \pgfmathtruncatemacro{\f}{12+(\z+\s)*9}
+    \node[draw=erg,thick,fill=erg!\f,minimum size=9.5mm,font=\small] (c\z\s) at (\s*1.5,-\z*1.25) {\t};
+  }}
+\foreach \z in {0,...,3}{\foreach \s/\n in {0/1,1/2,2/3}{\draw[p,ein] (c\z\s)--(c\z\n);}}
+\foreach \s in {0,...,3}{\foreach \z/\n in {0/1,1/2,2/3}{\draw[p,gew] (c\z\s)--(c\n\s);}}
+\foreach \z in {0,...,3}{\pgfmathtruncatemacro{\b}{\z+1}
+  \draw[p,ein] (-1.55,-\z*1.25) -- (c\z0); \node[left,font=\small,text=ein] at (-1.55,-\z*1.25) {Bild \b, {\footnotesize\z{} Takte später}};}
+\foreach \s in {0,...,3}{\pgfmathtruncatemacro{\b}{\s+1}
+  \draw[p,gew] (\s*1.5,1.2) -- (c0\s); \node[above,font=\small,text=gew] at (\s*1.5,1.2) {N\b};}
+\end{tikzpicture}
+\captionof{figure}{In diesem Takt bekommt jede Zelle ihr erstes Zahlenpaar. Die Rechnung läuft als schräge Welle durch das Raster. Mit $K$ Zahlenpaaren ist die letzte Zelle nach $K+6$ Takten fertig.}
+\end{center}
+
+\subsection{ReLU und Quantizer}
+Nach der Rechnung holt die Ausgabestufe eine Summe nach der anderen ab. ReLU macht negative Zahlen zu 0, der Quantizer rechnet Gleichung~\eqref{eq:quant}. Ein Register in der Mitte teilt den langen Rechenweg:
+
+\lstinputlisting[language=sv,firstline=17,lastline=28]{../../03_SystemVerilog/quantizer.sv}
+
+\subsection{Controller}
+Ein Zustandsautomat mit fünf Zuständen führt einen Block durch die NPU (\datei{controller.sv}):
+
+\begin{center}
+\begin{tikzpicture}[node distance=5.5mm]
+\node[k=grau,text width=18mm] (w) {\textbf{WARTEN}\\bis start};
+\node[k=ein,text width=18mm,right=of w] (l) {\textbf{LESEN}\\$K$ Takte};
+\node[k=ein,text width=18mm,right=of l] (pa) {\textbf{PAUSE}\\2 Takte};
+\node[k=erg,text width=18mm,right=of pa] (h) {\textbf{HOLEN}\\16 Takte};
+\node[k=erg,text width=18mm,right=of h] (e) {\textbf{ENDE}\\2 Takte};
+\draw[p] (w)--(l); \draw[p] (l)--(pa); \draw[p] (pa)--(h); \draw[p] (h)--(e);
+\draw[p] (e.south) -- ++(0,-6mm) -| (w.south);
+\end{tikzpicture}
+\end{center}
+
+Die PAUSE ist so kurz, weil das Abholen schon beginnt, während die letzten Zellen noch rechnen. Die Zellen werden schräg nacheinander fertig, und jede Summe ist rechtzeitig da. Auch die nächsten Gewichte werden schon geladen, während der aktuelle Block rechnet.
+
+\subsection{Auslastung}
+Ein Bild braucht \num{13120} Multiplikationen. In der Simulation der NPU dauert das mit Laden 1105 Takte pro Bild. Mit 16 Einheiten ergibt das
+
+\begin{equation*}
+\frac{\num{13120}}{1105 \cdot 16} \approx \SI{74}{\percent}\ \text{Auslastung.}
+\end{equation*}
+
+Der Rest geht vor allem für das Laden der Eingaben und das einzelne Abholen der Summen verloren. Das Programm \datei{npu\_planer.m} rechnet die Takte auch für größere Raster aus.
+
+\section{Prüfen}
+
+Zu jedem Baustein gibt es eine Testbench. Die richtigen Ergebnisse kommen fast immer aus MATLAB:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{Testbench} & \textbf{Was geprüft wird} \\
+\midrule
+\datei{tb\_mac\_vergleich} & 1025 Testwerte, davon 25 Paare aus Grenzwerten wie $-128$ und 127 \\
+\datei{tb\_matrizen} & 200 Matrixpaare aus MATLAB \\
+\datei{tb\_quantizer} & 1215 Testwerte zum Runden und Begrenzen \\
+\datei{tb\_npu} & zwei Schichten mit Zufallsgewichten, 176 Ergebnisse \\
+\datei{tb\_ziffern} & das trainierte Netz, 100 Bilder mit 1000 Ausgängen \\
+\datei{tb\_npu\_board} & dieselben 100 Bilder über die UART, mit abgebrochener Übertragung \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Finden die Tests auch Fehler?} Dafür gibt es acht absichtlich falsche Schaltungen im Ordner \datei{test/fehler}. Beim Board-Test wird außerdem ein einzelnes Gewicht verändert. Der Test muss dann abbrechen, und das tut er.
+
+Für das FPGA wurde zusätzlich die fertige Netzliste simuliert, also genau die Schaltung aus LUTs, DSPs und RAM-Blöcken, aus der die Bitdatei entsteht.
+
+\section{Die NPU auf dem FPGA}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[k=gew,text width=17mm] (m) {\textbf{Mac}\\MATLAB};
+\node[k=grau,text width=16mm,right=15mm of m] (u) {\textbf{UART}\\115200};
+\node[k=ein,text width=21mm,right=of u] (s) {\textbf{Steuerung}\\{\footnotesize 13.184 Bytes\\Gewichte}};
+\node[k=erg,text width=16mm,right=of s] (n) {\textbf{NPU}\\npu.sv};
+\node[k=grau,text width=17mm,above=6mm of n] (z) {\textbf{Anzeige}\\4 Ziffern};
+\draw[p,{Latex[length=2mm]}-{Latex[length=2mm]}] (m)--node[above,font=\footnotesize]{USB}(u);
+\draw[p,{Latex[length=2mm]}-{Latex[length=2mm]}] (u)--(s);
+\draw[p,{Latex[length=2mm]}-{Latex[length=2mm]}] (s)--(n);
+\draw[p] (s.north) |- (z.west);
+\draw[thick,grau,dashed,rounded corners=4pt] ($(u.south west)+(-3mm,-5mm)$) rectangle ($(z.north east)+(4mm,3mm)$);
+\node[font=\small\bfseries,grau,anchor=north west] at ($(u.south west |- z.north)+(-1mm,2mm)$) {Basys 3};
+\end{tikzpicture}
+\end{center}
+
+MATLAB schickt das Netz einmal, danach immer vier Bilder zusammen. Das Board antwortet mit den 40 Ausgängen, den vier erkannten Ziffern und der Zahl der gebrauchten Takte:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+\textbf{Mac schickt} & \textbf{Daten} & \textbf{Board antwortet} \\
+\midrule
+\texttt{?} & keine & \texttt{J} oder \texttt{N}: Netz geladen oder nicht \\
+\texttt{W} & 6 + \num{13184} Bytes & Prüfsumme, 1 Byte \\
+\texttt{B} & 1600 Bildpunkte & 46 Bytes: Ausgänge, Ziffern, Takte \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Bleibt die Übertragung stehen, bricht die Steuerung nach \SI{0.34}{\second} ab und wartet auf einen neuen Befehl.
+
+\subsection{Größe und Takt}
+Gebaut wurde mit offenen Werkzeugen: Yosys, nextpnr-xilinx und Project X-Ray (openXC7).
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Baustein} & \textbf{benutzt} & \textbf{vorhanden} & \textbf{Anteil} \\
+\midrule
+DSP48E1 & 18 & 90 & \SI{20}{\percent} \\
+RAMB18E1 & 9 & 100 & \SI{9}{\percent} \\
+Flipflops & 1307 & \num{41600} & \SI{3}{\percent} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+16 DSP-Blöcke gehören zu den MAC-Einheiten, 2 zum Quantizer. Die NPU läuft mit \SI{25}{\mega\hertz}. Nach der Verdrahtung meldet das Werkzeug bis zu \SI{94.87}{\mega\hertz}, es gibt also viel Reserve.
+
+\subsection{Ergebnis auf dem echten Board}
+\begin{itemize}
+\item 1000 Testbilder: alle \num{10000} Ausgänge gleich wie in MATLAB, 963 Ziffern richtig erkannt.
+\item 4025 Takte für 4 Bilder, gemessen vom Board selbst. Das sind \SI{161}{\micro\second}, ohne die Übertragung über USB.
+\item Mit \datei{male\_ziffer("board")} kann man selbst malen. Im Video zum Projekt sind 9 von 12 gemalten Ziffern richtig. Die eigene Handschrift ist schwerer als die MNIST-Bilder.
+\end{itemize}
+
+\section{Das Chip-Layout}
+Dieselbe Schaltung wurde mit LibreLane auch als Chip-Layout in Sky130 gebaut. Für Input Buffer und Weight Buffer stehen dort zwei fertige SRAM-Blöcke.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\linewidth]{layout_npu.png}
+\caption{Layout der NPU ohne Pads. Links alle Leitungen, rechts die Lage der einzelnen Teile.}
+\end{figure}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+ & \textbf{NPU allein} & \textbf{mit 108 Pads} \\
+\midrule
+Größe & 0,80 × \SI{1.36}{\milli\metre} & 2,73 × \SI{2.74}{\milli\metre} \\
+Takt, für den gebaut wurde & \SI{40}{\mega\hertz} & \SI{40}{\mega\hertz} \\
+kleinste Reserve für Setup & \SI{1.47}{\nano\second} & \SI{1.06}{\nano\second} \\
+kleinste Reserve für Hold & \SI{0.10}{\nano\second} & \SI{0.07}{\nano\second} \\
+LVS-Fehler & 0 & 0 \\
+DRC mit KLayout & 0 & 0 von eigenen Leitungen \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Die Reserven gelten für den schlechtesten von neun Fällen (drei Temperaturen und Spannungen, drei Leitungsmodelle).
+
+\textbf{DRC beim Chip mit Pads.} KLayout meldete zuerst 1758 Stellen. Davon stammen 1755 aus den fertigen Pads. Die drei eigenen wurden danach behoben. Um das zu trennen, lief dieselbe Prüfung auch nur auf dem Pad-Ring.
+
+\textbf{DRC mit Magic.} Das zweite Prüfprogramm meldet bei der NPU fast 11 Millionen Stellen. Alle liegen in den beiden SRAM-Blöcken, deren Zellen dichter gepackt sind als normal erlaubt. Mit leeren SRAM-Blöcken bleiben 0 Meldungen übrig.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.58\linewidth]{chip_mit_pads.png}
+\caption{Der ganze Chip mit Pad-Rahmen. Die Pads bestimmen die Größe, nicht die NPU.}
+\end{figure}
+
+\section{Grenzen und nächste Schritte}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}YY@{}}
+\toprule
+\textbf{Grenze} & \textbf{Idee} \\
+\midrule
+Der Chip ist nicht gefertigt. Es fehlen Schutzring, Füllmetall, eine Schaltung zum Einschalten und die Endprüfung der Fabrik. & Tape-out über einen Anbieter, bei dem sich mehrere einen Wafer teilen \\
+Der Chip schafft \SI{40}{\mega\hertz}, das erste Ziel war \SI{200}{\mega\hertz}. & mehr Register im Quantizer und in den Zellen \\
+Mit Pads sind im heißen Fall 161 Signale langsamer als empfohlen. Die Zeitreserve bleibt positiv. & stärkere Treiber, kürzere Leitungen \\
+92 einzelne Signale brauchen 108 Pads. & serielle Schnittstelle wie auf dem FPGA \\
+Nur ein Quantizer: Die 16 Summen werden einzeln abgeholt. & mehrere Quantizer, größeres Raster \\
+Das Netz kennt nur MNIST-Handschrift. & beim Training Bilder drehen, verschieben und verzerren \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Selbst nachbauen}
+
+\begin{lstlisting}[language=bash]
+bash 03_SystemVerilog/alle_tests.sh       # alle 13 Testbenches
+bash 05_FPGA/test_board.sh                # ganzes Board simulieren, 100 Bilder
+cd 05_FPGA
+openFPGALoader -b basys3 npu_board.bit    # NPU auf das Basys 3 laden
+\end{lstlisting}
+
+Danach in MATLAB im Hauptordner:
+
+\begin{lstlisting}[language=Matlab]
+start
+teste_board                               % 100 Bilder, Vergleich mit MATLAB
+male_ziffer("board")                      % selbst malen
+\end{lstlisting}
+
+\textbf{Werkzeuge:} MATLAB R2026b, Icarus Verilog, Verilator, Yosys, openXC7, openFPGALoader, LibreLane, KLayout, Magic.
+
+Das Projekt ist mit Unterstützung von Claude (KI-Assistent) entstanden, auch dieser Bericht.
+
+\end{document}

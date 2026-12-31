@@ -15,10 +15,20 @@ slprj/
 01_Training/mnist/
 03_SystemVerilog/berichte/sky130.lib
 
-# Eigene Unterlagen: nur die Bilder kommen mit
+# Eigene Unterlagen: nur Bilder und Bericht kommen mit
 00_Dokumentation/*
 !00_Dokumentation/bilder/
+!00_Dokumentation/Bericht/
 
 # macOS und Word
 .DS_Store
 ~$*
+
+# LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.out
+*.toc
+*.synctex.gz
+00_Dokumentation/Bericht/*.log
