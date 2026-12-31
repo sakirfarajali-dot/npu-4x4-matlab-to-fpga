@@ -1,0 +1,11 @@
+ausgabe.sv
+controller.sv
+eingabe.sv
+mac_array.sv
+mac_unit.sv
+pe.sv
+quantizer.sv
+rechenkern.sv
+relu.sv
+speicher.sv
+versatz.sv

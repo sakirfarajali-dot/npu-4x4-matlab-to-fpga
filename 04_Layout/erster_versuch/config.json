@@ -1,0 +1,16 @@
+{
+  "DESIGN_NAME": "mac_unit_top",
+  "VERILOG_FILES": [
+    "dir::../../03_SystemVerilog/mac_unit.sv",
+    "dir::mac_unit_top.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 16,
+  "FP_CORE_UTIL": 40,
+  "RSZ_CORNERS": [
+    "nom_tt_025C_1v80",
+    "nom_ss_100C_1v60",
+    "nom_ff_n40C_1v95"
+  ],
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5
+}

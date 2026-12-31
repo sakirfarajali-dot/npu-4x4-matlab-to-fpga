@@ -1,0 +1,20 @@
+
+4. Printing statistics.
+
+=== mac_unit ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       12 wires
+      165 wire bits
+        8 public wires
+       68 public wire bits
+        7 ports
+       52 port bits
+        6 cells
+        1   $add
+        1   $adffe
+        1   $mul
+        2   $mux
+        1   $reduce_bool
+

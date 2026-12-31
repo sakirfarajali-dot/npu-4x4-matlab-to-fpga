@@ -1,0 +1,217 @@
+# config.yaml - Bauplan fuer LibreLane: die NPU mit Pad-Rahmen
+meta:
+  version: 3
+  flow: Chip                       # "Chip" statt "Classic": baut auch den Pad-Rahmen
+  substituting_steps:
+    Checker.IllegalOverlap: null   # Pads und Strom ueberlappen absichtlich
+    # Fuer Sky130 gibt es dafuer kein KLayout-Skript:
+    KLayout.Antenna: null
+    Checker.KLayoutAntenna: null
+    KLayout.SealRing: null
+    KLayout.Filler: null
+    KLayout.Density: null
+    Checker.KLayoutDensity: null
+
+DESIGN_NAME: chip_top
+VERILOG_FILES:
+- dir::chip_top.sv
+- dir::../06_Layout_NPU/speicher_chip.sv
+- dir::../03_SystemVerilog/npu.sv
+- dir::../03_SystemVerilog/controller.sv
+- dir::../03_SystemVerilog/eingabe.sv
+- dir::../03_SystemVerilog/rechenkern.sv
+- dir::../03_SystemVerilog/versatz.sv
+- dir::../03_SystemVerilog/mac_array.sv
+- dir::../03_SystemVerilog/pe.sv
+- dir::../03_SystemVerilog/mac_unit.sv
+- dir::../03_SystemVerilog/ausgabe.sv
+- dir::../03_SystemVerilog/relu.sv
+- dir::../03_SystemVerilog/quantizer.sv
+VERILOG_INCLUDE_DIRS: ["dir::."]
+
+# Takt
+CLOCK_PORT: clk_PAD
+CLOCK_NET: p_clk.pad/IN
+CLOCK_PERIOD: 25
+PNR_SDC_FILE: dir::chip_top_bau.sdc      # beim Bauen etwas strenger ...
+SIGNOFF_SDC_FILE: dir::chip_top.sdc      # ... als bei der Endkontrolle
+FALLBACK_SDC: dir::chip_top.sdc
+# Langsame Signale mit 45 % statt 20 % Reserve reparieren, weil die echten Leitungen laenger werden als geschaetzt.
+# (RUN_POST_GRT_DESIGN_REPAIR geht hier nicht: Die SRAMs verlangen 0,04 ns, das schafft kein Gatter.)
+DESIGN_REPAIR_MAX_SLEW_PCT: 45
+DESIGN_REPAIR_MAX_CAP_PCT: 45
+RUN_POST_GRT_RESIZER_TIMING: true     # Setup und Hold nach der groben Verdrahtung noch einmal reparieren
+
+# Groesse in Mikrometern. Die vielen Pads bestimmen die Groesse, nicht die NPU.
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 2730, 2738]
+CORE_AREA: [280, 280, 2450, 2458]
+PL_TARGET_DENSITY_PCT: 50
+
+# Strom: ein dicker Ring um den Kern, mit den Strom-Pads verbunden
+VDD_NETS: [vccd]
+GND_NETS: [vssd]
+PDN_CFG: dir::pdn_cfg.tcl
+PDN_CORE_RING: true
+PDN_CORE_RING_VWIDTH: 20
+PDN_CORE_RING_HWIDTH: 20
+PDN_CORE_RING_VSPACING: 5
+PDN_CORE_RING_HSPACING: 5
+PDN_CORE_RING_VOFFSET: 10
+PDN_CORE_RING_HOFFSET: 10
+PDN_CORE_RING_CONNECT_TO_PADS: true
+PDN_CORE_RING_CONNECT_TO_PAD_LAYERS: [met3]
+PDN_ENABLE_PINS: true
+PDN_EXTEND_TO: core_ring
+
+# Die Pad-Leitungen nie mit normalen Verstaerkern veraendern (sie haben 3,3 V)
+RSZ_DONT_TOUCH_RX: "_PAD|esd_"
+
+MACROS:
+  sky130_sram_2kbyte_1rw1r_32x512_8:
+    gds: ["pdk_dir::libs.ref/sky130_sram_macros/gds/sky130_sram_2kbyte_1rw1r_32x512_8.gds"]
+    lef: ["pdk_dir::libs.ref/sky130_sram_macros/lef/sky130_sram_2kbyte_1rw1r_32x512_8.lef"]
+    lib:
+      "*": ["pdk_dir::libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib"]
+    instances:
+      u_npu.u_eingabe.u_input_buffer.gross.sram: {location: [1023, 739], orientation: N}
+      u_npu.u_eingabe.u_weight_buffer.gross.sram: {location: [1023, 1582], orientation: FS}
+PDN_MACRO_CONNECTIONS:
+- "u_npu.u_eingabe.u_input_buffer.gross.sram vccd vssd vccd1 vssd1"
+- "u_npu.u_eingabe.u_weight_buffer.gross.sram vccd vssd vccd1 vssd1"
+
+EXTRA_EXCLUDED_CELLS:
+- "sky130_fd_sc_hd__clkdlybuf4s*"
+- "sky130_fd_sc_hd__dlygate4sd*"
+- "sky130_fd_sc_hd__dlymetal6s*"
+
+PRIMARY_GDSII_STREAMOUT_TOOL: klayout
+MAGIC_EXT_UNIQUE: notopports      # mehrere Strom-Pads gehoeren zum selben Netz
+RUN_LINTER: false
+RUN_KLAYOUT_XOR: false
+RUN_MAGIC_DRC: false
+
+PAD_CFG: dir::pad_cfg.tcl
+PAD_LEFS: [dir::pads.lef]          # korrigierte Pad-Beschreibung, siehe mache_pad_lef.py
+
+# Reihenfolge der Pads (Sueden/Norden: links -> rechts, Westen/Osten: unten -> oben)
+PAD_SOUTH:
+- "p_zahlen\\[0\\].pad"
+- "p_zahlen\\[1\\].pad"
+- "p_zahlen\\[2\\].pad"
+- "p_zahlen\\[3\\].pad"
+- "p_zahlen\\[4\\].pad"
+- "p_strom\\[0\\].vddio_pad"
+- "p_zahlen\\[5\\].pad"
+- "p_zahlen\\[6\\].pad"
+- "p_zahlen\\[7\\].pad"
+- "p_zahlen\\[8\\].pad"
+- "p_strom\\[0\\].bruecke_1"
+- "p_strom\\[0\\].vccd_pad"
+- "p_zahlen\\[9\\].pad"
+- "p_zahlen\\[10\\].pad"
+- "p_clk.pad"
+- "p_rst_n.pad"
+- "p_zahlen\\[11\\].pad"
+- "p_strom\\[0\\].vssd_pad"
+- "p_strom\\[0\\].bruecke_2"
+- "p_zahlen\\[12\\].pad"
+- "p_zahlen\\[13\\].pad"
+- "p_zahlen\\[14\\].pad"
+- "p_zahlen\\[15\\].pad"
+- "p_strom\\[0\\].vssio_pad"
+- "p_schreib_platz\\[0\\].pad"
+- "p_schreib_platz\\[1\\].pad"
+- "p_schreib_platz\\[2\\].pad"
+- "p_schreib_platz\\[3\\].pad"
+- "p_schreiben_a.pad"
+PAD_EAST:
+- "p_faktor\\[0\\].pad"
+- "p_faktor\\[1\\].pad"
+- "p_faktor\\[2\\].pad"
+- "p_faktor\\[3\\].pad"
+- "p_faktor\\[4\\].pad"
+- "p_strom\\[1\\].vddio_pad"
+- "p_faktor\\[5\\].pad"
+- "p_faktor\\[6\\].pad"
+- "p_faktor\\[7\\].pad"
+- "p_faktor\\[8\\].pad"
+- "p_strom\\[1\\].bruecke_1"
+- "p_strom\\[1\\].vccd_pad"
+- "p_faktor\\[9\\].pad"
+- "p_faktor\\[10\\].pad"
+- "p_faktor\\[11\\].pad"
+- "p_faktor\\[12\\].pad"
+- "p_faktor\\[13\\].pad"
+- "p_strom\\[1\\].vssd_pad"
+- "p_strom\\[1\\].bruecke_2"
+- "p_faktor\\[14\\].pad"
+- "p_faktor\\[15\\].pad"
+- "p_schieben\\[0\\].pad"
+- "p_schieben\\[1\\].pad"
+- "p_strom\\[1\\].vssio_pad"
+- "p_schieben\\[2\\].pad"
+- "p_schieben\\[3\\].pad"
+- "p_schieben\\[4\\].pad"
+- "p_relu_an.pad"
+- "p_fertig.pad"
+PAD_NORTH:
+- "p_K\\[0\\].pad"
+- "p_K\\[1\\].pad"
+- "p_K\\[2\\].pad"
+- "p_K\\[3\\].pad"
+- "p_K\\[4\\].pad"
+- "p_strom\\[2\\].vddio_pad"
+- "p_K\\[5\\].pad"
+- "p_K\\[6\\].pad"
+- "p_K\\[7\\].pad"
+- "p_K\\[8\\].pad"
+- "p_strom\\[2\\].bruecke_1"
+- "p_strom\\[2\\].vccd_pad"
+- "p_K\\[9\\].pad"
+- "p_lese_platz\\[0\\].pad"
+- "p_lese_platz\\[1\\].pad"
+- "p_lese_platz\\[2\\].pad"
+- "p_lese_platz\\[3\\].pad"
+- "p_strom\\[2\\].vssd_pad"
+- "p_strom\\[2\\].bruecke_2"
+- "p_ergebnis\\[0\\].pad"
+- "p_ergebnis\\[1\\].pad"
+- "p_ergebnis\\[2\\].pad"
+- "p_ergebnis\\[3\\].pad"
+- "p_strom\\[2\\].vssio_pad"
+- "p_ergebnis\\[4\\].pad"
+- "p_ergebnis\\[5\\].pad"
+- "p_ergebnis\\[6\\].pad"
+- "p_ergebnis\\[7\\].pad"
+- "p_fehler.pad"
+PAD_WEST:
+- "p_zahlen\\[16\\].pad"
+- "p_zahlen\\[17\\].pad"
+- "p_zahlen\\[18\\].pad"
+- "p_zahlen\\[19\\].pad"
+- "p_zahlen\\[20\\].pad"
+- "p_strom\\[3\\].vddio_pad"
+- "p_zahlen\\[21\\].pad"
+- "p_zahlen\\[22\\].pad"
+- "p_zahlen\\[23\\].pad"
+- "p_zahlen\\[24\\].pad"
+- "p_strom\\[3\\].bruecke_1"
+- "p_strom\\[3\\].vccd_pad"
+- "p_zahlen\\[25\\].pad"
+- "p_zahlen\\[26\\].pad"
+- "p_zahlen\\[27\\].pad"
+- "p_zahlen\\[28\\].pad"
+- "p_zahlen\\[29\\].pad"
+- "p_strom\\[3\\].vssd_pad"
+- "p_strom\\[3\\].bruecke_2"
+- "p_zahlen\\[30\\].pad"
+- "p_zahlen\\[31\\].pad"
+- "p_schreib_platz\\[4\\].pad"
+- "p_schreib_platz\\[5\\].pad"
+- "p_strom\\[3\\].vssio_pad"
+- "p_schreib_platz\\[6\\].pad"
+- "p_schreib_platz\\[7\\].pad"
+- "p_schreib_platz\\[8\\].pad"
+- "p_schreiben_b.pad"
+- "p_start.pad"

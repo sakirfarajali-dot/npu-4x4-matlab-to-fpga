@@ -1,0 +1,23 @@
+# Zwischenschritte, entstehen beim Bauen neu
+runs/
+bau/
+*.vvp
+slprj/
+*.slxc
+*.asv
+
+# Alte Dateien
+99_Alt/
+
+# Zu gross fuer GitHub oder aus anderen Quellen
+*.gds
+01_Training/mnist/
+03_SystemVerilog/berichte/sky130.lib
+
+# Eigene Unterlagen: nur die Bilder kommen mit
+00_Dokumentation/*
+!00_Dokumentation/bilder/
+
+# macOS und Word
+.DS_Store
+~$*

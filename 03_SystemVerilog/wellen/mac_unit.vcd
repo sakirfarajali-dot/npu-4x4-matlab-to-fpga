@@ -1,0 +1,99 @@
+$date
+	Thu Dec 31 18:36:09 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module tb_mac_unit $end
+$var wire 32 ! acc [31:0] $end
+$var reg 8 " a [7:0] $end
+$var reg 8 # b [7:0] $end
+$var reg 1 $ clear $end
+$var reg 1 % clk $end
+$var reg 1 & en $end
+$var reg 1 ' rst_n $end
+$scope module dut $end
+$var wire 8 ( a [7:0] $end
+$var wire 8 ) b [7:0] $end
+$var wire 1 $ clear $end
+$var wire 1 % clk $end
+$var wire 1 & en $end
+$var wire 1 ' rst_n $end
+$var wire 16 * product [15:0] $end
+$var reg 32 + acc [31:0] $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+$end
+#0
+$dumpvars
+b0 +
+b0 *
+b0 )
+b0 (
+0'
+0&
+0%
+0$
+b0 #
+b0 "
+b0 !
+$end
+#5000
+1%
+#10000
+b1 *
+b1 #
+b1 )
+b1 "
+b1 (
+1&
+1'
+0%
+#15000
+b1 !
+b1 +
+1%
+#20000
+b11 #
+b11 )
+b110 *
+b10 "
+b10 (
+0%
+#25000
+b111 !
+b111 +
+1%
+#30000
+0&
+0%
+#35000
+1%
+#40000
+1$
+0%
+#45000
+b0 !
+b0 +
+1%
+#50000
+b10 #
+b10 )
+b1111111111111010 *
+b11111101 "
+b11111101 (
+1&
+0$
+0%
+#55000
+b11111111111111111111111111111010 !
+b11111111111111111111111111111010 +
+1%
+#60000
+0%

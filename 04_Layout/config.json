@@ -1,0 +1,9 @@
+{
+  "DESIGN_NAME": "mac_chip",
+  "VERILOG_FILES": [
+    "dir::mac_chip.sv",
+    "dir::../03_SystemVerilog/mac_unit.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 25
+}

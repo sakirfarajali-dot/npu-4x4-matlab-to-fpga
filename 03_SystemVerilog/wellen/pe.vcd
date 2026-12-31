@@ -1,0 +1,149 @@
+$date
+	Thu Dec 31 18:36:09 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module tb_pe $end
+$var wire 8 ! b_out [7:0] $end
+$var wire 32 " acc [31:0] $end
+$var wire 8 # a_out [7:0] $end
+$var reg 8 $ a_in [7:0] $end
+$var reg 8 % b_in [7:0] $end
+$var reg 1 & clear $end
+$var reg 1 ' clk $end
+$var reg 1 ( en $end
+$var reg 1 ) rst_n $end
+$scope module dut $end
+$var wire 8 * a_in [7:0] $end
+$var wire 8 + b_in [7:0] $end
+$var wire 1 & clear $end
+$var wire 1 ' clk $end
+$var wire 1 ( en $end
+$var wire 1 ) rst_n $end
+$var wire 32 , acc [31:0] $end
+$var reg 8 - a_out [7:0] $end
+$var reg 8 . b_out [7:0] $end
+$scope module u_mac $end
+$var wire 8 / a [7:0] $end
+$var wire 8 0 b [7:0] $end
+$var wire 1 & clear $end
+$var wire 1 ' clk $end
+$var wire 1 ( en $end
+$var wire 1 ) rst_n $end
+$var wire 16 1 product [15:0] $end
+$var reg 32 2 acc [31:0] $end
+$upscope $end
+$upscope $end
+$scope task pruefe $end
+$var integer 32 3 a_soll [31:0] $end
+$var integer 32 4 acc_soll [31:0] $end
+$var integer 32 5 b_soll [31:0] $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+$comment Show the parameter values. $end
+$dumpall
+$end
+#0
+$dumpvars
+b0 5
+b0 4
+b0 3
+b0 2
+b0 1
+b0 0
+b0 /
+b0 .
+b0 -
+b0 ,
+b0 +
+b0 *
+0)
+0(
+0'
+0&
+b0 %
+b0 $
+b0 #
+b0 "
+b0 !
+$end
+#5000
+1'
+#10000
+b110 1
+b11 %
+b11 +
+b11 0
+b10 $
+b10 *
+b10 /
+1(
+1)
+0'
+#15000
+b110 "
+b110 ,
+b110 2
+b11 !
+b11 .
+b10 #
+b10 -
+1'
+#20000
+b101 %
+b101 +
+b101 0
+b1111111111101100 1
+b11111100 $
+b11111100 *
+b11111100 /
+b110 4
+b11 5
+b10 3
+0'
+#25000
+b101 !
+b101 .
+b11111100 #
+b11111100 -
+b11111111111111111111111111110010 "
+b11111111111111111111111111110010 ,
+b11111111111111111111111111110010 2
+1'
+#30000
+b1001 %
+b1001 +
+b1001 0
+b1010001 1
+b1001 $
+b1001 *
+b1001 /
+0(
+b11111111111111111111111111110010 4
+b101 5
+b11111111111111111111111111111100 3
+0'
+#35000
+1'
+#40000
+1&
+0'
+#45000
+b0 !
+b0 .
+b0 #
+b0 -
+b0 "
+b0 ,
+b0 2
+1'
+#50000
+b0 4
+b0 5
+b0 3
+0'

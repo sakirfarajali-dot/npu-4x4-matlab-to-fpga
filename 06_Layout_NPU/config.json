@@ -1,0 +1,71 @@
+{
+  "DESIGN_NAME": "npu_chip",
+  "VERILOG_FILES": [
+    "dir::npu_chip.sv",
+    "dir::speicher_chip.sv",
+    "dir::../03_SystemVerilog/npu.sv",
+    "dir::../03_SystemVerilog/controller.sv",
+    "dir::../03_SystemVerilog/eingabe.sv",
+    "dir::../03_SystemVerilog/rechenkern.sv",
+    "dir::../03_SystemVerilog/versatz.sv",
+    "dir::../03_SystemVerilog/mac_array.sv",
+    "dir::../03_SystemVerilog/pe.sv",
+    "dir::../03_SystemVerilog/mac_unit.sv",
+    "dir::../03_SystemVerilog/ausgabe.sv",
+    "dir::../03_SystemVerilog/relu.sv",
+    "dir::../03_SystemVerilog/quantizer.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 25,
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [
+    0,
+    0,
+    800,
+    1360
+  ],
+  "PL_TARGET_DENSITY_PCT": 50,
+  "MACROS": {
+    "sky130_sram_2kbyte_1rw1r_32x512_8": {
+      "gds": [
+        "pdk_dir::libs.ref/sky130_sram_macros/gds/sky130_sram_2kbyte_1rw1r_32x512_8.gds"
+      ],
+      "lef": [
+        "pdk_dir::libs.ref/sky130_sram_macros/lef/sky130_sram_2kbyte_1rw1r_32x512_8.lef"
+      ],
+      "lib": {
+        "*": [
+          "pdk_dir::libs.ref/sky130_sram_macros/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib"
+        ]
+      },
+      "instances": {
+        "u_npu.u_eingabe.u_input_buffer.gross.sram": {
+          "location": [
+            58,
+            50
+          ],
+          "orientation": "N"
+        },
+        "u_npu.u_eingabe.u_weight_buffer.gross.sram": {
+          "location": [
+            58,
+            893
+          ],
+          "orientation": "FS"
+        }
+      }
+    }
+  },
+  "PDN_MACRO_CONNECTIONS": [
+    "u_npu.u_eingabe.u_input_buffer.gross.sram VPWR VGND vccd1 vssd1",
+    "u_npu.u_eingabe.u_weight_buffer.gross.sram VPWR VGND vccd1 vssd1"
+  ],
+  "EXTRA_EXCLUDED_CELLS": [
+    "sky130_fd_sc_hd__clkdlybuf4s*",
+    "sky130_fd_sc_hd__dlygate4sd*",
+    "sky130_fd_sc_hd__dlymetal6s*"
+  ],
+  "RUN_LINTER": false,
+  "RUN_KLAYOUT_XOR": false,
+  "RUN_MAGIC_DRC": false
+}

@@ -1,0 +1,33 @@
+
+20. Printing statistics.
+
+=== npu_board ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     5491 wires
+     9397 wire bits
+       27 public wires
+      306 public wire bits
+        7 ports
+       31 port bits
+     3517 cells
+       54   $scopeinfo
+        2   BUFG
+       71   CARRY4
+       18   DSP48E1
+     1089   FDCE
+       12   FDPE
+      206   FDRE
+        3   IBUF
+       45   INV
+      942   LUT2
+      216   LUT3
+      202   LUT4
+      480   LUT5
+      129   LUT6
+        1   MUXF7
+       28   OBUF
+       10   RAM32M
+        9   RAMB18E1
+

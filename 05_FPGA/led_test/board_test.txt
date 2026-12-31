@@ -1,0 +1,26 @@
+
+5. Printing statistics.
+
+=== board_test ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       78 wires
+      150 wire bits
+        8 public wires
+       63 public wire bits
+        5 ports
+       32 port bits
+       85 cells
+        1   $scopeinfo
+        1   BUFG
+        7   CARRY4
+       27   FDRE
+        5   IBUF
+        2   INV
+        4   LUT2
+        1   LUT3
+        7   LUT4
+        3   LUT6
+       27   OBUF
+
