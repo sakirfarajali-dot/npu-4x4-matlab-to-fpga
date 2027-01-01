@@ -108,5 +108,3 @@ Das **4×4-Raster** zum Nachvollziehen liegt in `02_MATLAB/3_Raster` (Start: `te
 ## Werkzeuge
 
 MATLAB und Simulink R2026b, Icarus Verilog, Verilator, Yosys, openXC7, openFPGALoader, LibreLane mit Sky130, KLayout.
-
-Entstanden mit Unterstützung von Claude (KI-Assistent).
