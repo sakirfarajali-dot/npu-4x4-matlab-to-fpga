@@ -133,5 +133,3 @@ The 4×4 array can also be followed step by step in `02_MATLAB/3_Raster` (run `t
 ## Tools
 
 MATLAB and Simulink R2026b, Icarus Verilog, Verilator, Yosys, openXC7, openFPGALoader, LibreLane with Sky130, KLayout, Magic.
-
-Built with the help of Claude (AI assistant).
